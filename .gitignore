@@ -1,0 +1,32 @@
+# Ansible
+*.retry
+.ansible/
+hosts
+
+# Secrets and SSH credentials
+*_vault_pass*
+vault-password*
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node.js artifacts
+node_modules/
+npm-debug.log*
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# ignoring credentials for docker hub
+credentials.yaml

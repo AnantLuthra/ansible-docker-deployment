@@ -1,0 +1,58 @@
+---
+- name: Install Docker
+  hosts: tag_Name_prod_server
+  become: yes
+  tasks:
+    - name: install docker
+      yum: 
+        name: docker
+        update_cache: yes
+        state: present
+    - name: start docker daemon
+      systemd:
+        name: docker
+        state: started
+
+- name: install docker compose
+  hosts: tag_Name_prod_server
+  tasks:
+    - name: create docker-compose directory
+      file:
+        path: ~/.docker/cli-plugins
+        state: directory
+    - name: install docker compose
+      get_url:
+        url: https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64
+        dest: ~/.docker/cli-plugins/docker-compose
+        mode: +x
+
+- name: add ec2-user to docker group
+  hosts: tag_Name_prod_server
+  become: yes
+  tasks:
+    - name: add ec2-user to docker group
+      user:
+        name: ec2-user
+        group: docker
+    - name: reset the connection # to reflect the added group
+      meta: reset_connection
+
+- name: Start docker containers
+  hosts: tag_Name_prod_server
+  vars_files:
+    - "credentials.yaml"
+  tasks:
+    - name: copy docker compose
+      copy:
+        src: docker-compose-full.yaml
+        dest: /home/ec2-user/docker-compose.yaml
+
+    - name: docker login
+      docker_login:
+        username: anantluthra
+        password: "{{dockerhub_pass}}"
+
+    - name: start container with docker-compose file
+      community.docker.docker_compose_v2:
+        project_src: /home/ec2-user
+        state: present

@@ -1,0 +1,62 @@
+---
+- name: Install Docker
+  hosts: docker_server
+  become: yes
+  tasks:
+    - name: install docker
+      yum: 
+        name: docker
+        update_cache: yes
+        state: present
+    - name: start docker daemon
+      systemd:
+        name: docker
+        state: started
+
+- name: Create new linux user
+  hosts: docker_server
+  become: yes
+  tasks:
+    - name: create new linux user
+      user:
+        name: anant
+        groups: adm, docker
+        append: yes
+        password: "{{ '123' | password_hash('sha512') }}"
+
+- name: install docker compose
+  hosts: docker_server
+  become: yes
+  become_user: anant
+  tasks:
+    - name: create docker-compose directory
+      file:
+        path: ~/.docker/cli-plugins
+        state: directory
+    - name: install docker compose
+      get_url:
+        url: https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64
+        dest: ~/.docker/cli-plugins/docker-compose
+        mode: +x
+
+- name: Start docker containers
+  hosts: docker_server
+  become: yes
+  become_user: anant
+  vars_files:
+    - "credentials.yaml"
+  tasks:
+    - name: copy docker compose
+      copy:
+        src: docker-compose-full.yaml
+        dest: /home/anant/docker-compose.yaml
+
+    - name: docker login
+      docker_login:
+        username: anantluthra
+        password: "{{dockerhub_pass}}"
+
+    - name: start container with docker-compose file
+      community.docker.docker_compose_v2:
+        project_src: /home/anant
+        state: present
